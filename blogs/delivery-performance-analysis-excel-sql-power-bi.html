@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Why Are Some Orders Delivered on Time While Others Are Delayed? Delivery Performance Analysis</title>
+<meta name="description" content="Explore delivery performance using Excel, SQL and Power BI. Analyze on-time delivery, delays by region and shipping mode, and turn findings into practical recommendations.">
+<meta name="keywords" content="Data Analytics training in India, delivery performance analysis, Excel SQL Power BI, delivery delay analysis">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://futuretechcareerhub.github.io/data-analytics-learning-roadmap/blogs/delivery-performance-analysis-excel-sql-power-bi.html">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#1f2937;font:16px/1.75 Arial,sans-serif}header{background:#111827;color:#fff;padding:18px 5%;}header nav{max-width:1050px;margin:auto;display:flex;gap:22px;flex-wrap:wrap}header a{color:#e5e7eb;text-decoration:none;font-weight:600}.hero{background:linear-gradient(135deg,#172554,#1d4ed8);color:white;padding:52px 20px;text-align:center}.hero h1{max-width:900px;margin:0 auto 14px;font-size:clamp(28px,4vw,42px);line-height:1.25}.hero p{max-width:780px;margin:auto;color:#dbeafe}.container{max-width:900px;margin:32px auto;padding:0 18px}.article{background:white;border-radius:16px;padding:clamp(22px,4vw,42px);box-shadow:0 5px 24px #0f172a0c}.article h2{color:#1e3a8a;margin-top:32px;line-height:1.35}.article h3{color:#1f2937;margin-top:24px}.article li{margin:7px 0}.note{background:#eff6ff;border-left:4px solid #2563eb;padding:14px 18px;border-radius:8px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:18px 0}th,td{border:1px solid #dbe3ee;padding:10px;text-align:left}th{background:#eff6ff}pre{background:#0f172a;color:#e5e7eb;padding:16px;border-radius:10px;overflow:auto;font-size:14px}.cta{margin:30px 0;background:#eef2ff;border-radius:12px;padding:24px}.cta a{display:inline-block;background:#1d4ed8;color:white;text-decoration:none;padding:11px 16px;border-radius:7px;font-weight:700}footer{text-align:center;padding:30px;color:#64748b}a{color:#1d4ed8}
+</style>
+</head>
+<body>
+<header><nav><a href="../">Home</a><a href="./">All Blogs</a></nav></header>
+<section class="hero"><h1>Why Are Some Orders Delivered on Time While Others Are Delayed? A Delivery Performance Analysis Using Excel, SQL &amp; Power BI</h1><p>Investigate service reliability, find delay patterns and turn delivery data into decisions that operations teams can act on.</p></section>
+<main class="container"><article class="article">
+<p>Customers may place similar orders, yet some receive them on schedule while others experience delays. A business that reports only the average delivery time can miss important differences between regions, shipping options, warehouses or order types. A data analyst can turn delivery records into a clearer view of service performance.</p>
+<h2>1. Define the business questions first</h2>
+<p>Before building charts, agree on what “on time” means. Use the promised delivery date or service-level commitment recorded for each order, and compare it with the actual delivery date.</p>
+<ul><li>What percentage of orders arrive on or before the promised date?</li><li>Which regions, shipping modes or fulfilment locations have the highest delay rates?</li><li>How many days late are delayed orders, on average and at the median?</li><li>Are delays concentrated in particular weeks, products or order types?</li><li>Which operational changes should be investigated first?</li></ul>
+<h2>2. Prepare and validate the data in Excel</h2>
+<p>A useful dataset might include Order ID, Order Date, Promised Delivery Date, Actual Delivery Date, Region, Warehouse, Shipping Mode, Product Category and Order Status. First confirm that order IDs are unique and dates are valid.</p>
+<ul><li>Check missing promised or actual dates, and distinguish open orders from completed deliveries.</li><li>Standardize region, warehouse and shipping-mode labels.</li><li>Identify duplicate order records and verify whether they are duplicates or split shipments.</li><li>Check date logic: actual delivery should not precede order placement; flag unusual records for review.</li><li>Create a <strong>Days Late</strong> field for completed orders and an <strong>On-Time Flag</strong>.</li></ul>
+<pre>Days Late = Actual Delivery Date - Promised Delivery Date
+On-Time Flag = IF(Actual Delivery Date &lt;= Promised Delivery Date, 1, 0)</pre>
+<p>Keep exceptions visible instead of silently removing them. Document how cancellations, partial shipments and orders still in transit are handled so that the KPI definition stays consistent.</p>
+<h2>3. Analyze delivery performance with SQL</h2>
+<p>SQL makes it easier to calculate consistent metrics and compare operational groups. Example query below assumes one row per completed order in a table called <code>deliveries</code>.</p>
+<pre>SELECT
+  region,
+  shipping_mode,
+  COUNT(*) AS delivered_orders,
+  SUM(CASE
+        WHEN actual_delivery_date &lt;= promised_delivery_date THEN 1
+        ELSE 0
+      END) AS on_time_orders,
+  ROUND(100.0 * SUM(CASE
+        WHEN actual_delivery_date &lt;= promised_delivery_date THEN 1
+        ELSE 0
+      END) / COUNT(*), 2) AS on_time_rate_pct,
+  ROUND(AVG(CASE
+        WHEN actual_delivery_date &gt; promised_delivery_date
+        THEN DATEDIFF(day, promised_delivery_date, actual_delivery_date)
+      END), 2) AS avg_days_late
+FROM deliveries
+WHERE actual_delivery_date IS NOT NULL
+GROUP BY region, shipping_mode
+ORDER BY on_time_rate_pct ASC;</pre>
+<p>SQL dialects vary—some use a different <code>DATEDIFF</code> syntax. Validate the result with a small sample and reconcile counts against the source data.</p>
+<h2>4. Build a delivery dashboard in Power BI</h2>
+<p>Keep the dashboard focused on operational decisions rather than adding every available field.</p>
+<div class="table-wrap"><table><thead><tr><th>Visual</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>KPI cards: orders delivered, on-time rate, delayed orders, average days late</td><td>Show the overall service picture at a glance</td></tr>
+<tr><td>Line chart by week or month</td><td>Reveal trends, seasonality or recent deterioration</td></tr>
+<tr><td>Bar chart by region or warehouse</td><td>Compare locations and identify the biggest performance gaps</td></tr>
+<tr><td>Shipping-mode comparison</td><td>Compare service reliability and delivery time by mode</td></tr>
+<tr><td>Delay distribution / histogram</td><td>Distinguish small delays from severe late deliveries</td></tr>
+<tr><td>Detail table with order ID and dates</td><td>Allow teams to investigate specific exceptions</td></tr>
+</tbody></table></div>
+<p>Add slicers for date, region, warehouse, shipping mode and product category. Use consistent KPI definitions and make the date window clear.</p>
+<h2>5. Look for patterns—not just the overall average</h2>
+<p>Suppose a fictional analysis shows a 91% overall on-time rate. That headline may hide a region at 98% and another at 76%. The analyst should investigate whether the lower-performing region also has a higher order volume, a particular carrier, longer dispatch times or a different product mix.</p>
+<ul><li>Compare the number of orders as well as rates; a small group may have a noisy percentage.</li><li>Review both average and median delay to understand the impact of extreme late orders.</li><li>Compare promised lead time with actual transit time to distinguish unrealistic promises from execution problems.</li><li>Track dispatch delay separately from transit delay if timestamps are available.</li><li>Check if a pattern persists over multiple periods before treating it as a systemic issue.</li></ul>
+<h2>6. Turn findings into operational recommendations</h2>
+<p>Use evidence to suggest actions, and treat suspected causes as hypotheses until operations data confirms them.</p><ul>
+<li><strong>Regional gaps:</strong> review route capacity, local fulfilment coverage and cut-off times.</li>
+<li><strong>Warehouse delays:</strong> examine picking, packing, staffing and dispatch queues.</li>
+<li><strong>Shipping-mode differences:</strong> assess service-level promises, carrier performance and mode selection rules.</li>
+<li><strong>Recurring weekly spikes:</strong> compare workload, promotions, staffing and carrier capacity for those periods.</li>
+<li><strong>Long-tail late orders:</strong> create an exception process for high-risk orders and notify customers earlier.</li></ul>
+<p>Prioritize a recommendation by its expected customer impact, volume affected, feasibility and the strength of evidence. A dashboard can identify where to investigate, but interviews and operational records may be needed to establish the root cause.</p>
+<h2>7. Create a portfolio-ready case study</h2>
+<p>Document the business problem, data dictionary, cleaning decisions, KPI formulas, SQL queries, dashboard screenshots, two or three findings, limitations and recommendations. Explain one insight in plain language—for example, “The on-time rate is lower for a particular region and shipping mode; the team should review dispatch cut-offs and carrier capacity there”—and show how the evidence supports it.</p>
+<h2>How practical Data Analytics training in India helps</h2>
+<p>A practical learning path should give learners repeated opportunities to clean imperfect datasets in Excel, write SQL queries for business metrics, design a Power BI report and communicate findings. A delivery-performance project combines these tools in one workflow and demonstrates more than tool familiarity: it shows how to frame a question, validate evidence and recommend a next step.</p>
+<div class="cta"><h2>Explore Data Analytics Training in India</h2><p>Interested in building practical projects with Excel, SQL and Power BI? Explore the course curriculum and training details.</p><a href="https://www.techpratham.com/courses/data-analytics-certification-training-in-india" target="_blank" rel="noopener">Explore Data Analytics Training in India</a></div>
+<p><strong>Key takeaway:</strong> Delivery performance analysis is most useful when it moves from reliable definitions and validated data to segmented insights and measurable operational actions.</p>
+</article></main><footer>Data Analytics Learning Roadmap | Practical learning resource</footer></body></html>
