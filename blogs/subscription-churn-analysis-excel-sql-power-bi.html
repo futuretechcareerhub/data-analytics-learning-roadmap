@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Why Are Some Customers Cancelling Their Subscriptions? A Subscription Churn Analysis Using Excel, SQL & Power BI | Data Analytics Training in Noida</title>
+<meta name="description" content="Build a subscription churn analysis project with Excel, SQL and Power BI. Measure monthly cancellations, compare plan cohorts and identify retention opportunities.">
+<meta name="keywords" content="Data Analytics training in Noida, subscription churn analysis, customer retention, Excel SQL Power BI">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://futuretechcareerhub.github.io/data-analytics-learning-roadmap/blogs/subscription-churn-analysis-excel-sql-power-bi.html">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#1f2937;font:16px/1.75 Arial,sans-serif}header{background:#111827;color:#fff;padding:18px 5%}header nav{max-width:1050px;margin:auto;display:flex;gap:22px;flex-wrap:wrap}header a{color:#e5e7eb;text-decoration:none;font-weight:600}.hero{background:linear-gradient(135deg,#172554,#1d4ed8);color:white;padding:52px 20px;text-align:center}.hero h1{max-width:930px;margin:0 auto 14px;font-size:clamp(28px,4vw,42px);line-height:1.25}.hero p{max-width:780px;margin:auto;color:#dbeafe}.container{max-width:900px;margin:32px auto;padding:0 18px}.article{background:white;border-radius:16px;padding:clamp(22px,4vw,42px);box-shadow:0 5px 24px #0f172a0c}.article h2{color:#1e3a8a;margin-top:32px;line-height:1.35}.article h3{color:#1f2937;margin-top:24px}.article li{margin:7px 0}.note{background:#eff6ff;border-left:4px solid #2563eb;padding:14px 18px;border-radius:8px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:18px 0}th,td{border:1px solid #dbe3ee;padding:10px;text-align:left}th{background:#eff6ff}pre{background:#0f172a;color:#e5e7eb;padding:16px;border-radius:10px;overflow:auto;font-size:14px}.cta{margin:30px 0;background:#eef2ff;border-radius:12px;padding:24px}.cta a{display:inline-block;background:#1d4ed8;color:white;text-decoration:none;padding:11px 16px;border-radius:7px;font-weight:700}footer{text-align:center;padding:30px;color:#64748b}a{color:#1d4ed8}
+</style>
+</head>
+<body>
+<header><nav><a href="../">Home</a><a href="./">All Blogs</a></nav></header>
+<section class="hero"><h1>Why Are Some Customers Cancelling Their Subscriptions? A Subscription Churn Analysis Using Excel, SQL & Power BI</h1><p>Follow subscription activity from raw records to churn metrics, customer segments and practical retention questions.</p></section>
+<main class="container"><article class="article">
+<p>A subscription business can gain new customers every month and still struggle to grow if existing subscribers cancel at a high rate. Looking only at new sign-ups or total active accounts can hide this problem. A focused subscription churn analysis helps a business understand how many customers leave, when cancellations happen, which plans or customer cohorts show different patterns, and where teams should investigate further.</p>
+<div class="note"><strong>Project scenario:</strong> This walkthrough uses a fictional subscription service and illustrative data fields. It explains an analysis workflow; it does not claim real churn findings or prove why any customer cancelled.</div>
+<h2>1. Define subscription churn clearly</h2>
+<p>For this project, define a churned customer as a paying subscriber whose subscription becomes inactive because of a cancellation or non-renewal during the reporting period. Confirm how the business treats paused plans, failed payments, free trials, refunds, reactivations and plan changes before calculating results.</p>
+<ul><li>How many paying subscribers were active at the start of each month?</li><li>How many of those subscribers cancelled or failed to renew during that month?</li><li>Does churn differ by plan, billing frequency, signup cohort or tenure?</li><li>At what subscription age do cancellations appear more frequently?</li><li>Which customer groups may benefit from better onboarding, support or plan communication?</li></ul>
+<p>Keep customer churn separate from revenue churn. Losing one low-priced plan and losing one high-value plan each count as one customer cancellation, but their revenue impact may be very different.</p>
+<h2>2. Prepare the subscription data in Excel</h2>
+<p>A useful practice dataset may contain Customer ID, Subscription ID, Signup Date, Plan Name, Billing Frequency, Monthly Recurring Revenue, Subscription Start Date, Cancellation Date, Status, Last Active Date and Payment Status. If available and permitted, usage summaries and support-ticket categories can add context.</p>
+<ul><li>Check that customer and subscription IDs are present and consistently formatted.</li><li>Remove true duplicate records, but retain legitimate plan changes and renewal events.</li><li>Standardise plan names, billing frequency and status labels.</li><li>Convert dates and revenue fields to consistent data types and currencies.</li><li>Separate trial accounts from paying subscribers if the agreed churn definition excludes trials.</li><li>Flag missing cancellation dates, contradictory statuses and records with impossible date sequences.</li><li>Document how paused subscriptions, failed payments and reactivations are handled.</li></ul>
+<p>For a row-level status check in Excel, if the current status is in H2, a simple illustrative formula could be:</p>
+<pre>=IF(H2="Cancelled","Review cancellation date","Active or other status")</pre>
+<p>This is a validation prompt, not the final churn calculation. A status label alone may not tell you which month a customer left. Use the effective cancellation or service-end date and the agreed business rule.</p>
+<h2>3. Calculate monthly churn with SQL</h2>
+<p>For a simple example, assume a table named <code>subscriptions</code> with one row per subscription and columns <code>customer_id</code>, <code>start_date</code> and <code>cancel_date</code>. The query below uses PostgreSQL date functions. It counts customers active at the beginning of each month and cancellations among that starting group during the month.</p>
+<pre>WITH months AS (
+  SELECT generate_series(
+    DATE '2026-01-01',
+    DATE '2026-06-01',
+    INTERVAL '1 month'
+  )::date AS month_start
+),
+starting_customers AS (
+  SELECT
+    m.month_start,
+    s.customer_id,
+    s.cancel_date
+  FROM months m
+  JOIN subscriptions s
+    ON s.start_date < m.month_start
+   AND (s.cancel_date IS NULL OR s.cancel_date >= m.month_start)
+),
+monthly_churn AS (
+  SELECT
+    month_start,
+    COUNT(DISTINCT customer_id) AS customers_at_start,
+    COUNT(DISTINCT customer_id) FILTER (
+      WHERE cancel_date >= month_start
+        AND cancel_date < month_start + INTERVAL '1 month'
+    ) AS customers_cancelled
+  FROM starting_customers
+  GROUP BY month_start
+)
+SELECT
+  month_start,
+  customers_at_start,
+  customers_cancelled,
+  ROUND(
+    100.0 * customers_cancelled /
+    NULLIF(customers_at_start, 0), 2
+  ) AS monthly_customer_churn_pct
+FROM monthly_churn
+ORDER BY month_start;</pre>
+<p>Adapt this query if customers can hold multiple subscriptions, switch plans, pause and reactivate, or cancel at a future effective date. Decide whether the unit of analysis is a customer or a subscription. Validate the output against a hand-checked sample and reconcile monthly starting counts with the source system.</p>
+<h2>4. Explore churn by plan, tenure and signup cohort</h2>
+<p>An overall monthly churn rate is a useful headline, but it can hide different customer experiences. Compare groups using consistent definitions and complete observation windows.</p>
+<div class="table-wrap"><table><thead><tr><th>Analysis</th><th>Question to investigate</th></tr></thead><tbody>
+<tr><td>Plan comparison</td><td>Do cancellation rates differ across subscription plans?</td></tr>
+<tr><td>Billing frequency</td><td>Do monthly and annual subscribers show different renewal patterns?</td></tr>
+<tr><td>Tenure bands</td><td>At what stage of the customer relationship do cancellations occur?</td></tr>
+<tr><td>Signup cohorts</td><td>Do customers who joined in different months remain active for similar periods?</td></tr>
+<tr><td>Payment status</td><td>Are failed payments and voluntary cancellations being mixed together?</td></tr>
+<tr><td>Revenue impact</td><td>Which cancellations account for the largest recurring-revenue loss?</td></tr>
+</tbody></table></div>
+<p>For cohort analysis, group subscribers by signup month and compare the share still active at the same subscription age, such as month one, month two and month three. Do not compare a new cohort with only a few weeks of history against an older cohort with a full year of observation.</p>
+<h2>5. Build a subscription churn dashboard in Power BI</h2>
+<p>Design the report so a manager can move from the overall trend to a meaningful segment without confusing counts, rates and revenue.</p>
+<div class="table-wrap"><table><thead><tr><th>Visual</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>KPI cards: starting subscribers, cancellations, churn rate and recurring revenue lost</td><td>Summarise customer and financial impact separately</td></tr>
+<tr><td>Monthly churn trend</td><td>Show how cancellations change over time</td></tr>
+<tr><td>Plan and billing-frequency comparison</td><td>Identify segments for further investigation</td></tr>
+<tr><td>Cohort retention heatmap</td><td>Compare how long signup cohorts remain active</td></tr>
+<tr><td>Tenure distribution</td><td>Show when cancellations occur in the subscription lifecycle</td></tr>
+<tr><td>Cancellation reason chart</td><td>Summarise recorded reasons where reliable reason data exists</td></tr>
+</tbody></table></div>
+<p>Add filters for month, plan, billing frequency and acquisition cohort. Display metric definitions and the data refresh date. Use a consistent denominator for every churn percentage, and avoid mixing trial cancellations with paying-customer churn unless the report explicitly labels them.</p>
+<h2>6. Turn patterns into retention hypotheses</h2>
+<p>Suppose a fictional analysis shows a higher cancellation share among subscribers in their first two months. That pattern may justify reviewing onboarding, product activation and early support—but it does not prove that onboarding caused the cancellations. Interview customers, review permitted feedback and test an intervention before claiming an explanation.</p>
+<ul><li><strong>Early-life cancellations:</strong> review onboarding steps, time to first value and help resources.</li><li><strong>Payment-related cancellations:</strong> inspect payment failure handling, renewal reminders and account-update journeys.</li><li><strong>Plan differences:</strong> check whether plan features, limits and pricing are clearly communicated.</li><li><strong>Low product engagement:</strong> investigate whether customers discover and use the features they subscribed for.</li><li><strong>Support-related signals:</strong> review response and resolution patterns without assuming every ticket indicates dissatisfaction.</li></ul>
+<p>Prioritise possible actions by customer impact, feasibility and evidence. A controlled experiment or carefully designed before-and-after evaluation can help assess whether a retention change is associated with improved outcomes.</p>
+<h2>7. Present the project responsibly in your portfolio</h2>
+<p>Include the business question, churn definition, data dictionary, Excel validation steps, SQL queries, Power BI dashboard, key observations, limitations and recommendations. Explain the denominator behind every rate and state whether your dataset is synthetic. Use anonymised or synthetic records only; never publish names, email addresses, payment details or private customer activity.</p>
+<h2>How Data Analytics training in Noida supports practical projects</h2>
+<p>When comparing <strong>Data Analytics training in Noida</strong>, look for a learning path that connects spreadsheet preparation, SQL-based metrics and dashboard storytelling to realistic business questions. A subscription churn project gives learners a chance to practise data validation, cohort thinking, KPI definitions and evidence-based recommendations—not simply create charts.</p>
+<div class="cta"><h2>Explore Data Analytics Training in Noida</h2><p>Explore the course details and practical learning opportunities with Excel, SQL, Power BI and business-focused analytics projects.</p><a href="https://www.techpratham.com/courses/data-analytics-training-in-noida" target="_blank" rel="noopener">Explore Data Analytics Training in Noida</a></div>
+<p><strong>Key takeaway:</strong> Subscription churn analysis is most useful when the business defines cancellation consistently, measures the right customer base, compares meaningful cohorts and tests retention ideas with evidence. Excel, SQL and Power BI provide a practical workflow from raw subscription records to decisions.</p>
+</article></main><footer>Data Analytics Learning Roadmap | Practical learning resource</footer></body></html>
