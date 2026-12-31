@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>How Companies Turn Business Data Into Better Decisions | Analytics Training in India</title>
+<meta name="description" content="Learn how companies turn raw sales, customer and operations data into better decisions using Excel, SQL and Power BI through a practical business analytics case study.">
+<meta name="keywords" content="Analytics Training in India, business data analysis, Excel SQL Power BI, data analytics case study">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://futuretechcareerhub.github.io/data-analytics-learning-roadmap/blogs/business-data-to-better-decisions-excel-sql-power-bi.html">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#263244;font:16px/1.75 Arial,sans-serif}header{background:#111827;color:#fff;padding:26px 20px}nav,main{max-width:940px;margin:auto}nav a{color:#dbeafe;text-decoration:none;margin-right:18px;font-size:14px}.hero{max-width:940px;margin:34px auto 0;padding:0 20px}.hero h1{font-size:clamp(30px,5vw,43px);line-height:1.2;margin:12px 0}.eyebrow{color:#93c5fd;font-weight:bold;text-transform:uppercase;letter-spacing:.06em;font-size:13px}.meta{color:#d1d5db;font-size:14px}main{padding:0 20px 40px}.article{background:#fff;border-radius:14px;padding:clamp(22px,4vw,42px);margin:28px 0;box-shadow:0 5px 24px #1720330b}h2{color:#111827;margin-top:34px;line-height:1.3}h3{color:#1e40af;margin-top:24px}a{color:#1d4ed8}code,pre{font-family:Consolas,monospace}pre{overflow-x:auto;background:#111827;color:#e5e7eb;padding:18px;border-radius:9px;font-size:14px;line-height:1.55}.note{background:#eff6ff;border-left:4px solid #2563eb;padding:14px 18px;margin:20px 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:16px 0}th,td{border:1px solid #dbe2ea;padding:10px;text-align:left}th{background:#eef2f7}.cta{background:#111827;color:#fff;border-radius:12px;padding:26px;margin-top:34px}.cta h2{color:#fff;margin-top:0}.cta a{display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:11px 17px;border-radius:7px;font-weight:bold}footer{text-align:center;color:#64748b;padding:28px;font-size:14px}@media(max-width:600px){.article{padding:22px}nav a{display:inline-block;margin:4px 12px 4px 0}}
+</style>
+</head>
+<body>
+<header><nav><a href="../">Home</a><a href="./">All Blogs</a></nav><div class="hero"><div class="eyebrow">Practical Data Analytics Case Study</div><h1>How Do Companies Turn Business Data Into Better Decisions? A Practical Data Analytics Case Study Using Excel, SQL &amp; Power BI</h1><p class="meta">Published: December 31, 2026 · Tools: Excel, SQL and Power BI</p></div></header>
+<main><article class="article">
+<p>Businesses collect information from sales transactions, customer interactions, inventory systems and daily operations. Yet having data does not automatically lead to better decisions. The value appears when teams ask a clear question, check whether the information is reliable, analyse the right measures and communicate what action the evidence supports.</p>
+<p>This practical case study follows a fictional retail company, Northstar Retail, that has seen revenue grow while managers remain unsure which products, regions and customer groups are contributing to profitable growth. The example shows how an analyst can move from a business question to a decision-ready report using Excel, SQL and Power BI.</p>
+<div class="note"><strong>Learning objective:</strong> Build a repeatable analysis workflow. The company and figures below are illustrative, not actual client results or industry benchmarks.</div>
+<h2>1. Start with a business question, not a chart</h2>
+<p>Northstar's leadership asks: “Where should we focus next month's sales and operations effort to improve business performance?” This is too broad to answer directly. The analyst breaks it into questions that can be tested:</p>
+<ul><li>How are revenue, orders and average order value changing over time?</li><li>Which product categories and regions contribute the most revenue and gross profit?</li><li>Are discounts increasing order volume while reducing margins?</li><li>Which customer groups are returning, and which have become inactive?</li><li>Are stock availability or delivery delays affecting sales?</li></ul>
+<p>Each question needs a defined metric, a time period and a suitable level of detail. For example, revenue should be compared across the same date range, and gross profit should use a consistent cost definition.</p>
+<h2>2. Understand and prepare the data</h2>
+<p>Assume the analyst receives three files: <strong>Orders</strong> (order ID, order date, customer ID, region, product ID, quantity, sales and discount), <strong>Products</strong> (product ID, category and unit cost), and <strong>Customers</strong> (customer ID, signup date and customer segment). Before joining or reporting, inspect the structure and document field meanings.</p>
+<h3>Excel checks</h3>
+<ol><li>Convert each range into an Excel Table and give it a clear name, such as <code>Orders</code>.</li><li>Check duplicate order-line keys. An order can contain multiple products, so order ID alone may not be unique; use the actual transaction-line identifier if available.</li><li>Standardise dates, region names, product IDs and blank values. Do not replace unknown values with zero unless zero is genuinely meaningful.</li><li>Check quantity and sales for impossible or unexpected values, and confirm whether refunds or cancelled orders are included.</li><li>Reconcile totals against the source system or an approved control total before analysis.</li></ol>
+<p>Useful Excel formulas include <code>=COUNTBLANK(Orders[Customer ID])</code> to count missing customer IDs and <code>=COUNTIF(Orders[Order ID],[@[Order ID]])</code> as an initial duplicate review. Because order IDs can repeat across line items, investigate duplicates using the correct grain rather than deleting every repeated order ID.</p>
+<h2>3. Use SQL to calculate consistent business metrics</h2>
+<p>After validation, load the cleaned tables into a database. The following example assumes one row per order line, a numeric sales amount before discount, a discount rate stored from 0 to 1, and a product unit cost. Adapt column names and business definitions to the source system.</p>
+<h3>Monthly revenue, orders and average order value</h3>
+<pre><code>SELECT
+  DATE_TRUNC('month', order_date) AS order_month,
+  SUM(sales_amount * (1 - COALESCE(discount_rate, 0))) AS net_revenue,
+  COUNT(DISTINCT order_id) AS orders,
+  SUM(sales_amount * (1 - COALESCE(discount_rate, 0)))
+    / NULLIF(COUNT(DISTINCT order_id), 0) AS average_order_value
+FROM orders
+WHERE order_status = 'Completed'
+GROUP BY DATE_TRUNC('month', order_date)
+ORDER BY order_month;</code></pre>
+<p>This is PostgreSQL-style SQL. Confirm whether <code>sales_amount</code> already includes discounts; if it does, do not subtract the discount again. Also define how taxes, shipping, returns and refunds are treated before presenting net revenue.</p>
+<h3>Compare category and regional contribution</h3>
+<pre><code>SELECT
+  o.region,
+  p.category,
+  SUM(o.sales_amount * (1 - COALESCE(o.discount_rate, 0))) AS net_revenue,
+  SUM(
+    o.sales_amount * (1 - COALESCE(o.discount_rate, 0))
+    - o.quantity * p.unit_cost
+  ) AS gross_profit
+FROM orders o
+JOIN products p ON p.product_id = o.product_id
+WHERE o.order_status = 'Completed'
+GROUP BY o.region, p.category
+ORDER BY gross_profit DESC;</code></pre>
+<p>Check the cost grain carefully. If unit cost varies by purchase date, use the cost recorded for that transaction rather than today's product cost. If sales amount is already line-level extended value, the formula above is appropriate only when unit cost is multiplied by quantity.</p>
+<h3>Find discount levels that need review</h3>
+<pre><code>SELECT
+  CASE
+    WHEN discount_rate = 0 THEN 'No discount'
+    WHEN discount_rate <= 0.10 THEN '1-10%'
+    WHEN discount_rate <= 0.20 THEN '11-20%'
+    ELSE 'Above 20%'
+  END AS discount_band,
+  COUNT(DISTINCT order_id) AS orders,
+  SUM(sales_amount * (1 - COALESCE(discount_rate, 0))) AS net_revenue
+FROM orders
+WHERE order_status = 'Completed'
+GROUP BY 1
+ORDER BY 1;</code></pre>
+<p>Do not conclude that a discount caused higher or lower performance from this comparison alone. Campaign audiences, seasonality, product mix and customer intent may differ. Treat the result as a signal for a controlled test or deeper analysis.</p>
+<h2>4. Build a decision-focused Power BI dashboard</h2>
+<p>Import the validated tables into Power BI and create a simple star schema where possible: a sales fact table connected to Date, Product, Customer and Region dimensions. Check relationship cardinality and filter direction, and avoid ambiguous many-to-many relationships unless they are intentionally modelled.</p>
+<p>Useful measures can include:</p>
+<pre><code>Net Revenue =
+SUMX(
+    Orders,
+    Orders[Sales Amount] * (1 - COALESCE(Orders[Discount Rate], 0))
+)
+
+Orders Count =
+DISTINCTCOUNT(Orders[Order ID])
+
+Average Order Value =
+DIVIDE([Net Revenue], [Orders Count])
+
+Gross Profit =
+SUMX(
+    Orders,
+    Orders[Sales Amount] * (1 - COALESCE(Orders[Discount Rate], 0))
+      - Orders[Quantity] * RELATED(Products[Unit Cost])
+)</code></pre>
+<p>Use these measures only after confirming the source definitions and model relationships. If a product has time-dependent cost, a static Products unit-cost column will not be sufficient.</p>
+<div class="table-wrap"><table><thead><tr><th>Dashboard area</th><th>Visual</th><th>Question answered</th></tr></thead><tbody>
+<tr><td>Executive summary</td><td>KPI cards for net revenue, orders, average order value and gross profit</td><td>What is the overall position?</td></tr>
+<tr><td>Trend</td><td>Monthly line chart</td><td>When did performance change?</td></tr>
+<tr><td>Product and region</td><td>Bar chart or matrix</td><td>Where is profit concentrated?</td></tr>
+<tr><td>Discount review</td><td>Discount-band comparison</td><td>Which offers deserve further testing?</td></tr>
+<tr><td>Customer view</td><td>Segment and repeat-purchase visuals</td><td>Which groups need retention attention?</td></tr>
+</tbody></table></div>
+<p>Add slicers for date, region, category and customer segment. Keep labels clear, show units and date coverage, and ensure that selecting a slicer does not silently change the meaning of a KPI. Include a short definition tooltip or notes section for important metrics.</p>
+<h2>5. Turn findings into practical recommendations</h2>
+<p>Suppose the illustrative analysis shows that one region has high revenue but weaker gross profit, a category has frequent deep discounts, and a group of previously active customers has fewer recent purchases. These patterns suggest follow-up questions—not automatic conclusions.</p>
+<ul><li><strong>High revenue, low profit:</strong> review product mix, fulfilment costs, discounting and returns before increasing promotion.</li><li><strong>Heavy discounting:</strong> compare similar products and customer groups, then test offer changes with a control group where practical.</li><li><strong>Regional variation:</strong> investigate stock availability, delivery performance and local demand before reallocating resources.</li><li><strong>Falling repeat purchases:</strong> examine customer feedback, service issues and cohort behaviour; avoid assuming a single cause.</li></ul>
+<p>For every recommendation, state the evidence, the proposed action, the expected measure of success, the owner and the review date. A useful report makes uncertainty visible and distinguishes correlation from causation.</p>
+<h2>6. A practical analyst workflow checklist</h2>
+<ol><li>Write down the business decision and the questions that support it.</li><li>Identify source tables, owners, refresh dates and data grain.</li><li>Profile missing values, duplicates, invalid categories and outliers.</li><li>Agree on metric definitions with stakeholders.</li><li>Use SQL to create reproducible, testable summaries.</li><li>Validate totals and sample records against source data.</li><li>Build a Power BI model and dashboard around the questions.</li><li>Present insights with caveats, actions and measurable next steps.</li></ol>
+<h2>7. Skills that make the workflow stronger</h2>
+<p>Excel helps with quick inspection, cleaning and reconciliation. SQL supports repeatable extraction, joins and aggregation. Power BI helps stakeholders explore measures and trends. Alongside these tools, analysts need statistics fundamentals, data modelling, business understanding and clear communication. A strong project portfolio should show the question, data preparation, metric definitions, analysis, dashboard and reasoning behind the recommendation—not just screenshots.</p>
+<p>People exploring <strong>Analytics Training in India</strong> can use a case study like this to assess whether a learning path includes hands-on practice, realistic datasets, tool integration and opportunities to explain business findings. Look for training that builds skills progressively and gives feedback on project work.</p>
+<div class="cta"><h2>Build Practical Data Analytics Skills</h2><p>Explore a structured learning path and course details for developing practical analytics skills with real-world tools and projects.</p><a href="https://www.techpratham.com/courses/data-analytics-certification-training-in-india" target="_blank" rel="noopener">Explore Analytics Training in India</a></div>
+</article></main><footer><a href="../">Home</a> · <a href="./">All Data Analytics Blogs</a></footer>
+</body></html>
